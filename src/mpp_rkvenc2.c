@@ -29,7 +29,7 @@
 #include <linux/workqueue.h>
 #include "mpp_kernel_compat.h"
 
-#ifdef CONFIG_PM_DEVFREQ
+#if IS_ENABLED(CONFIG_PM_DEVFREQ) && IS_ENABLED(CONFIG_ROCKCHIP_OPP)
 #include <linux/devfreq-governor.h>
 #endif
 
