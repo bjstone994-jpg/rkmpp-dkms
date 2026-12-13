@@ -19,7 +19,7 @@
 #include "hack/mpp_rkvdec2_hack_rk3568.c"
 #include "hack/mpp_hack_rk3576.h"
 
-#ifdef CONFIG_PM_DEVFREQ
+#if IS_ENABLED(CONFIG_PM_DEVFREQ) && IS_ENABLED(CONFIG_ROCKCHIP_OPP)
 #include <linux/devfreq-governor.h>
 #endif
 
