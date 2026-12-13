@@ -10,7 +10,7 @@
 KDIR ?= /lib/modules/$(shell uname -r)/build
 PWD  := $(shell pwd)
 DKMS_PACKAGE := rkmpp
-DKMS_VERSION := 1.0.0
+DKMS_VERSION := 1.0.0-venc-hold
 
 .PHONY: all modules install uninstall clean
 

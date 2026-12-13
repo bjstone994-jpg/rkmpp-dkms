@@ -91,5 +91,5 @@ ifeq ($(mpp_have_rockchip_pm_domain),y)
 ccflags-y += -DMPP_HAVE_ROCKCHIP_PM_DOMAIN
 endif
 
-MPP_VERSION ?= 1.0.0
+MPP_VERSION ?= 1.0.0-venc-hold
 ccflags-y += -DMPP_VERSION='"$(MPP_VERSION)"'

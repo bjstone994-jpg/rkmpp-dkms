@@ -242,7 +242,7 @@ note "arch:    $ARCH_TARGET${CROSS_COMPILE_ARG:+ ($CROSS_COMPILE_ARG)}"
 note "output:  $MPP_DIR"
 
 make "${MAKE_ARGS[@]}" M="$MPP_DIR" clean >/dev/null 2>&1 || true
-make "${MAKE_ARGS[@]}" M="$MPP_DIR" MPP_VERSION="${MPP_VERSION:-1.0.0}" \
+make "${MAKE_ARGS[@]}" M="$MPP_DIR" MPP_VERSION="${MPP_VERSION:-1.0.0-venc-hold}" \
 	-j"$JOBS" modules || die "module build failed"
 
 for mod in rk_vcodec mpp_osal; do

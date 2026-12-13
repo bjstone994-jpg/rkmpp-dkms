@@ -10,9 +10,11 @@
  */
 #define pr_fmt(fmt) KBUILD_MODNAME ": " fmt
 
+#include <linux/clk.h>
 #include <linux/completion.h>
 #include <linux/delay.h>
 #include <linux/module.h>
+#include <linux/of.h>
 #include <linux/of_platform.h>
 #include <linux/proc_fs.h>
 #include <linux/seq_file.h>
@@ -395,6 +397,63 @@ static inline int mpp_procfs_init(struct mpp_service *srv)
 }
 #endif
 
+static void mpp_release_venc_clock(void *data)
+{
+	struct clk *core = data;
+
+	clk_disable_unprepare(core);
+	clk_put(core);
+}
+
+/*
+ * RK3328 NEO3: VEPU probe and first use can hang with the core gated.
+ * DMA mapping precedes the task's runtime resume. Hold one reference
+ * from before driver registration until after subdriver removal.
+ * The service owns this reference independently of runtime PM.
+ */
+static int mpp_hold_venc_clock(struct device *dev)
+{
+	struct device_node *np, *owner;
+	struct clk *core;
+	int ret;
+
+	if (!of_machine_is_compatible("rockchip,rk3328"))
+		return 0;
+
+	for_each_compatible_node(np, NULL, "rockchip,vpu-encoder-v2") {
+		if (!of_device_is_available(np))
+			continue;
+
+		owner = of_parse_phandle(np, "rockchip,srv", 0);
+		if (owner != dev->of_node) {
+			of_node_put(owner);
+			continue;
+		}
+		of_node_put(owner);
+
+		core = of_clk_get_by_name(np, "sclk_venc_core");
+		of_node_put(np);
+		if (IS_ERR(core))
+			return dev_err_probe(dev, PTR_ERR(core), "VENC clock lookup failed\n");
+
+		ret = clk_prepare_enable(core);
+		if (ret) {
+			clk_put(core);
+			return dev_err_probe(dev, ret, "VENC clock enable failed\n");
+		}
+
+		ret = devm_add_action_or_reset(dev, mpp_release_venc_clock, core);
+		if (ret)
+			return ret;
+
+		dev_info(dev, "RK3328: holding sclk_venc_core at %lu Hz\n", clk_get_rate(core));
+		return 0;
+	}
+
+	/* This port requires an enabled VEPU linked to this service. */
+	return dev_err_probe(dev, -ENODEV, "no enabled RK3328 VEPU for this service\n");
+}
+
 static int mpp_service_probe(struct platform_device *pdev)
 {
 	int ret, i;
@@ -405,6 +464,10 @@ static int mpp_service_probe(struct platform_device *pdev)
 
 	dev_info(dev, "%s\n", mpp_version);
 	dev_info(dev, "probe start\n");
+	ret = mpp_hold_venc_clock(dev);
+	if (ret)
+		return ret;
+
 	srv = devm_kzalloc(dev, sizeof(*srv), GFP_KERNEL);
 	if (!srv)
 		return -ENOMEM;

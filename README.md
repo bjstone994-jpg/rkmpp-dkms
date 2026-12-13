@@ -8,6 +8,31 @@ The driver exposes `/dev/mpp_service`, which is what the Rockchip MPP
 userspace stack (and FFmpeg/libavcodec's `rkmpp` wrappers) uses for hardware
 decoding/encoding on RK3588 and the other MPP SoCs.
 
+## NanoPi NEO3 rev02 on RK3328
+
+This branch holds one enable reference on `sclk_venc_core` from MPP
+service probe through subdriver removal. The rate stays under the board's
+clock configuration. The reference remains active during runtime idle.
+Leave the standalone `sbc_venc_clock` helper unloaded.
+
+On RK3328 the service requires an enabled `rockchip,vpu-encoder-v2`
+node linked to it by `rockchip,srv`. Probe fails if that node or the
+named core clock is missing. This branch assumes an encoder is present
+even if the application only wants decoding.
+
+On the existing rev02 MPP board DTS, use these properties on
+`vepu@ff340000`. Keep the IOMMU clocks unchanged.
+
+```dts
+clocks = <&cru ACLK_H264>, <&cru HCLK_H264>, <&cru SCLK_VENC_CORE>;
+clock-names = "aclk_vcodec", "hclk_vcodec", "sclk_venc_core";
+```
+
+Manual testing on Armbian `6.18.64-current-rockchip64` covered four
+640x480 H.264 runs with 480 decoded frames on one boot. Idle enable
+counts returned to 1/0/0 for core, ACLK and HCLK. Automatic loading
+and DKMS installation still need testing on a spare image.
+
 ## Requirements
 
 - Linux 6.12 or newer kernel headers/build tree.
@@ -68,7 +93,7 @@ rebuild the kernel without those options.
 Remove:
 
 ```sh
-sudo dkms remove rkmpp/1.0.0 --all
+sudo dkms remove rkmpp/1.0.0-venc-hold --all
 ```
 
 ## Kernel interface compatibility
